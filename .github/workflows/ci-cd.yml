@@ -19,6 +19,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   secret-scan:
     name: Secret Scan (Gitleaks)
@@ -143,3 +147,12 @@ jobs:
           docker push ${DOCKER_USER}/ai-analysis-service:latest
           docker push ${DOCKER_USER}/routing-service:latest
           docker push ${DOCKER_USER}/rag-service:latest
+
+      - name: Scan Docker images with Trivy
+        if: ${{ env.DOCKER_USERNAME != '' && env.DOCKER_PASSWORD != '' }}
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: "${{ env.DOCKER_USERNAME }}/api-gateway:latest"
+          format: "table"
+          exit-code: "0"
+          severity: "CRITICAL,HIGH"
