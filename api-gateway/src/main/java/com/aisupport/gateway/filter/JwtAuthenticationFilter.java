@@ -94,6 +94,14 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
         ServerHttpRequest request = exchange.getRequest();
         String path = request.getURI().getPath();
 
+        // Block external access to service-internal endpoints (including discovery-locator paths)
+        if (PATH_MATCHER.match("/api/internal/**", path)
+                || PATH_MATCHER.match("/*/api/internal/**", path)) {
+            return onError(exchange,
+                    "Internal endpoints are not externally accessible",
+                    HttpStatus.FORBIDDEN);
+        }
+
         boolean isPublic = ALL_PUBLIC_ENDPOINTS.stream()
                 .anyMatch(pattern -> PATH_MATCHER.match(pattern, path));
 

@@ -174,4 +174,17 @@ class JwtAuthenticationFilterTest {
         assertNull(forwarded.get().getRequest().getHeaders().getFirst(SecurityConstants.HEADER_USER_ID));
         assertNull(forwarded.get().getRequest().getHeaders().getFirst(SecurityConstants.HEADER_USER_ROLE));
     }
+
+    @Test
+    void shouldDenyExternalAccessToInternalServiceEndpoints() {
+        String token = generateToken(300);
+        MockServerHttpRequest request = MockServerHttpRequest.get("/rag-service/api/internal/rag/articles")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .build();
+        ServerWebExchange exchange = MockServerWebExchange.from(request);
+
+        filter.filter(exchange, forwardedExchange -> Mono.empty()).block();
+
+        assertEquals(HttpStatus.FORBIDDEN, exchange.getResponse().getStatusCode());
+    }
 }

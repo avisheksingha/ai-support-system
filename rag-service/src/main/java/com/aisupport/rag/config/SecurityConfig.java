@@ -29,6 +29,8 @@ public class SecurityConfig {
 	
 	/**
 	 * Service-specific public endpoints that are accessible without authentication.
+	 * Network trust boundary: /api/internal/** is called by ai-orchestration-service
+	 * without user JWT headers and is explicitly blocked at the API Gateway.
 	 */
 	private static final List<String> SERVICE_SPECIFIC_PUBLIC_ENDPOINTS = List.of(
 	        "/api/internal/**"
