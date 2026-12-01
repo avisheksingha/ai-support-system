@@ -6,7 +6,6 @@
 [![CI/CD](https://github.com/avisheksingha/ai-support-system/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/avisheksingha/ai-support-system/actions/workflows/ci-cd.yml)
 [![CodeQL](https://github.com/avisheksingha/ai-support-system/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/avisheksingha/ai-support-system/actions/workflows/github-code-scanning/codeql)
 [![Dependabot Updates](https://github.com/avisheksingha/ai-support-system/actions/workflows/dependabot/dependabot-updates/badge.svg)](https://github.com/avisheksingha/ai-support-system/actions/workflows/dependabot/dependabot-updates)
-[![Deploy to AWS EC2](https://github.com/avisheksingha/ai-support-system/actions/workflows/deploy-aws.yml/badge.svg)](https://github.com/avisheksingha/ai-support-system/actions/workflows/deploy-aws.yml)
 
 <!-- Tech Stack -->
 [![Java 21](https://img.shields.io/badge/Java-21-007396?logo=openjdk&logoColor=white)](https://openjdk.org/projects/jdk/21/)
@@ -506,7 +505,7 @@ ai-support-system/
 The microservices follow a **Dual Package Philosophy**:
 
 1. **Standard Domain Services** (e.g., `ticket-service`, `auth-service`, `rag-service`): Strictly adhere to a flat structure (`config`, `controller`, `service`, `repository`, `dto/request`, `dto/response`) avoiding abstract layers to maximize Spring Boot discoverability.
-2. **Orchestrator** (`ai-orchestration-service`): Uses a strict feature-first Hexagonal Architecture (`config`, `application`, `domain`, `infrastructure`) due to its role in coordinating complex multi-agent AI workflows.
+2. **Orchestrator** (`ai-orchestration-service`): Uses hexagonal-inspired layering (`config`, `application`, `domain`, `infrastructure`) with ArchUnit boundary enforcement in progress (see [docs/reviews/](docs/reviews/CODE_REVIEW.md)) due to its role in coordinating complex multi-agent AI workflows.
 
 > **Note:** The backend package structure is structurally frozen for V1. Please see [12. Package and Naming Convention](docs/architecture/12-package-and-naming-convention.md) for detailed guidelines.
 
