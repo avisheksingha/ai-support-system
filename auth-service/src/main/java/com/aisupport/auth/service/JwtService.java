@@ -95,11 +95,16 @@ public class JwtService {
      * @return The generated refresh token.
      */
     public RefreshToken generateRefreshToken(User user) {
+        return generateRefreshToken(user, UUID.randomUUID().toString());
+    }
+
+    public RefreshToken generateRefreshToken(User user, String familyId) {
         String rawToken = UUID.randomUUID().toString();
         RefreshToken refreshToken = RefreshToken.builder()
                 .user(user)
                 .token(hashRefreshToken(rawToken))
                 .rawToken(rawToken)
+                .familyId(familyId)
                 .expiresAt(Instant.now().plusMillis(jwtConfig.getRefreshTokenExpirationMs()))
                 .build();
         return refreshTokenRepository.save(refreshToken);
