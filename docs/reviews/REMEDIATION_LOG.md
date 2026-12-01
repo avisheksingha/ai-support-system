@@ -34,6 +34,9 @@
 | C8  | Cross-link `CODE_REVIEW.md` from `IMPROVEMENT_LOG.md`    | S4       | `0891c5a` | —                                                                            | FIXED                                                                  |
 | D1  | WireMock fault-injection test + Resilience4j aspect order | S2      | `098402a` | `ResilientAnalysisClientWireMockTest` (2 cases; caught & fixed aspect order) | FIXED                                                                  |
 | D2  | ArchUnit frozen hexagonal boundary rule                  | S2       | `0fa2475` | `HexagonalArchitectureTest` + `src/test/frozen/` baseline                    | FIXED                                                                  |
+| E1  | Orchestrator idempotency keyed on `correlationId` + v1   | S2       | `67ca1c6` | `OrchestrationEventConsumerTest`, `WorkflowEngineImplIdempotencyTest`        | FIXED (re-keyed on `(ticketId, definitionId, version)`)                |
+| E2  | `ci-cd.yml` skipped `common-library` tests & omitted `ai-orchestration-service` Docker | S4 | `3cbd7f2` | —                                                                            | FIXED                                                                  |
+| E3  | Missing rate limiting on `/api/v1/auth/login` & `/register` | S3    | `743f34f` | `AuthRateLimitFilterTest`                                                    | FIXED (gateway `AuthRateLimitFilter` per-IP fixed-window limiter)      |
 
 ## 2. Deferred Items
 
