@@ -26,6 +26,11 @@ import org.springframework.ai.document.Document;
 import org.springframework.ai.transformer.splitter.TokenTextSplitter;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.SimpleTransactionStatus;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.aisupport.rag.entity.EmbeddingStatus;
 import com.aisupport.rag.entity.KnowledgeArticle;
@@ -42,6 +47,8 @@ class KnowledgeEmbeddingServiceTest {
     private TokenTextSplitter textSplitter;
     @Mock
     private JdbcTemplate jdbcTemplate;
+    @Mock
+    private PlatformTransactionManager transactionManager;
 
     @Captor
     private ArgumentCaptor<List<Document>> docsCaptor;
@@ -52,7 +59,12 @@ class KnowledgeEmbeddingServiceTest {
 
     @BeforeEach
     void setUp() {
-        embeddingService = new KnowledgeEmbeddingService(repo, vectorStore, textSplitter, jdbcTemplate);
+        org.mockito.Mockito.lenient()
+                .when(transactionManager.getTransaction(any(TransactionDefinition.class)))
+                .thenReturn(new SimpleTransactionStatus());
+        TransactionTemplate transactionTemplate = new TransactionTemplate(transactionManager);
+        embeddingService = new KnowledgeEmbeddingService(
+                repo, vectorStore, textSplitter, jdbcTemplate, transactionTemplate);
     }
 
     private KnowledgeArticle article(Long id, String title, String content) {
@@ -140,6 +152,27 @@ class KnowledgeEmbeddingServiceTest {
         assertThat(idsCaptor.getValue()).containsExactly(1L);
 
         verify(repo, never()).updateEmbeddingStatus(anyList(), eq(EmbeddingStatus.READY));
+    }
+
+    @Test
+    void embedPendingArticles_whenVectorStoreFails_shouldCommitFailedStatusInSeparateTransaction() throws NoSuchMethodException {
+        assertThat(KnowledgeEmbeddingService.class
+                .getMethod("embedPendingArticles")
+                .isAnnotationPresent(Transactional.class)).isFalse();
+
+        KnowledgeArticle refundArticle = article(1L, "Refund Policy", "Refunds are processed within 5-7 business days.");
+        when(repo.findByEmbeddingStatus(EmbeddingStatus.PENDING)).thenReturn(List.of(refundArticle));
+        when(textSplitter.apply(anyList())).thenReturn(List.of(
+                Document.builder().text("Refund Policy: Refunds are processed within 5-7 business days.").build()
+        ));
+        doThrow(new RuntimeException("embedding provider unavailable"))
+                .when(vectorStore).add(anyList());
+
+        assertThatThrownBy(() -> embeddingService.embedPendingArticles())
+                .isInstanceOf(RuntimeException.class);
+
+        verify(transactionManager, times(2)).commit(any());
+        verify(transactionManager, never()).rollback(any());
     }
 
     @Test

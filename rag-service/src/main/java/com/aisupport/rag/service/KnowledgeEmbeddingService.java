@@ -10,6 +10,7 @@ import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.aisupport.rag.entity.EmbeddingStatus;
 import com.aisupport.rag.entity.KnowledgeArticle;
@@ -34,23 +35,27 @@ public class KnowledgeEmbeddingService {
     private final VectorStore vectorStore;
     private final TokenTextSplitter textSplitter;
     private final JdbcTemplate jdbcTemplate;
+    private final TransactionTemplate transactionTemplate;
 
     /**
      * Embeds all currently un-embedded articles.
+     * Uses separate short transactions for status updates so external embedding
+     * calls do not hold DB connections and FAILED status is never rolled back.
+     *
      * @return number of articles successfully embedded and flagged
      */
-    @Transactional
     public int embedPendingArticles() {
         List<KnowledgeArticle> unembeddedArticles = repo.findByEmbeddingStatus(EmbeddingStatus.PENDING);
         if (unembeddedArticles.isEmpty()) {
             return 0;
         }
 
-        // Mark as PROCESSING immediately
+        // Mark as PROCESSING immediately in its own transaction
         List<Long> articleIds = unembeddedArticles.stream()
             .map(KnowledgeArticle::getId)
             .toList();
-        repo.updateEmbeddingStatus(articleIds, EmbeddingStatus.PROCESSING);
+        transactionTemplate.executeWithoutResult(
+                status -> repo.updateEmbeddingStatus(articleIds, EmbeddingStatus.PROCESSING));
 
         log.info("Loading {} un-embedded knowledge articles into vector store...", unembeddedArticles.size());
 
@@ -95,9 +100,11 @@ public class KnowledgeEmbeddingService {
 
         try {
             vectorStore.add(chunkedDocs);
-            repo.updateEmbeddingStatus(embeddedIds, EmbeddingStatus.READY);
+            transactionTemplate.executeWithoutResult(
+                    status -> repo.updateEmbeddingStatus(embeddedIds, EmbeddingStatus.READY));
         } catch (Exception ex) {
-            repo.updateEmbeddingStatus(embeddedIds, EmbeddingStatus.FAILED);
+            transactionTemplate.executeWithoutResult(
+                    status -> repo.updateEmbeddingStatus(embeddedIds, EmbeddingStatus.FAILED));
             log.error("Embedding failed after vector store insert for article IDs {}. " +
                 "Check vector_store for possible duplicates before retrying.", embeddedIds, ex);
             throw ex;
