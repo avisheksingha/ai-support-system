@@ -1,7 +1,9 @@
 package com.aisupport.gateway.config;
 
+import java.util.Arrays;
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.cors.CorsConfiguration;
@@ -14,11 +16,15 @@ import com.aisupport.common.security.SecurityConstants;
 public class CorsConfig {
 
     @Bean
-    CorsWebFilter corsWebFilter() {
+    CorsWebFilter corsWebFilter(
+            @Value("${CORS_ALLOWED_ORIGINS:http://localhost:5173}") String allowedOrigins) {
         CorsConfiguration corsConfig = new CorsConfiguration();
-        
-        // Use allowedOriginPatterns instead of allowedOrigins when allowCredentials is true
-        corsConfig.setAllowedOriginPatterns(List.of("*")); // NOSONAR: Wildcard cors is intended for this development stage.
+
+        List<String> origins = Arrays.stream(allowedOrigins.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .toList();
+        corsConfig.setAllowedOriginPatterns(origins);
         
         // Allow standard HTTP methods
         corsConfig.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
