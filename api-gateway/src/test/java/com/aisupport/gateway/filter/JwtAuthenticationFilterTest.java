@@ -105,6 +105,10 @@ class JwtAuthenticationFilterTest {
 
         assertEquals(HttpStatus.UNAUTHORIZED, exchange.getResponse().getStatusCode());
         assertNull(exchange.getResponse().getHeaders().getFirst(SecurityConstants.HEADER_ACCESS_TOKEN_REFRESH));
+        String body = ((org.springframework.mock.http.server.reactive.MockServerHttpResponse) exchange.getResponse())
+                .getBodyAsString().block();
+        org.junit.jupiter.api.Assertions.assertTrue(body.contains("\"status\":401"));
+        org.junit.jupiter.api.Assertions.assertTrue(body.contains("\"message\":\"Invalid JWT token\""));
     }
 
     @Test

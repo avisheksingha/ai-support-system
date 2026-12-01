@@ -10,15 +10,21 @@ import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.http.server.reactive.ServerHttpResponse;
 import org.springframework.stereotype.Component;
 import org.springframework.util.AntPathMatcher;
 import org.springframework.web.server.ServerWebExchange;
 
+import com.aisupport.common.exception.ErrorResponse;
 import com.aisupport.common.security.CommonSecurityEndpoints;
 import com.aisupport.common.security.JwtUtil;
 import com.aisupport.common.security.SecurityConstants;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
@@ -33,6 +39,9 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
 
     private final JwtUtil jwtUtil;
     private final long refreshThresholdSeconds;
+    private final ObjectMapper objectMapper = new ObjectMapper()
+            .registerModule(new JavaTimeModule())
+            .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
 
     /**
      * Public authentication endpoints (register/login/refresh) that bypass JWT validation.
@@ -175,8 +184,20 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
 		
 		ServerHttpResponse response = exchange.getResponse();
 		response.setStatusCode(status);
-		
-		return response.setComplete();
+		response.getHeaders().setContentType(MediaType.APPLICATION_JSON);
+
+		ErrorResponse errorBody = ErrorResponse.of(
+				status.value(),
+				status.getReasonPhrase(),
+				message,
+				exchange.getRequest().getURI().getPath());
+		try {
+			byte[] bytes = objectMapper.writeValueAsBytes(errorBody);
+			return response.writeWith(Mono.just(response.bufferFactory().wrap(bytes)));
+		} catch (JsonProcessingException e) {
+			log.error("Failed to serialize error response", e);
+			return response.setComplete();
+		}
 	}
 
     /**
