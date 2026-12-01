@@ -142,4 +142,36 @@ class JwtAuthenticationFilterTest {
         assertEquals("test@test.com", forwarded.get().getRequest().getHeaders()
                 .getFirst(SecurityConstants.HEADER_USER_EMAIL));
     }
+
+    @Test
+    void shouldRejectDocsRewriteApiPathWithForgedHeaders() {
+        MockServerHttpRequest request = MockServerHttpRequest.get("/ticket-docs/api/v1/tickets")
+                .header(SecurityConstants.HEADER_USER_ID, "1")
+                .header(SecurityConstants.HEADER_USER_ROLE, "ROLE_ADMIN")
+                .build();
+        ServerWebExchange exchange = MockServerWebExchange.from(request);
+
+        filter.filter(exchange, forwardedExchange -> Mono.empty()).block();
+
+        assertEquals(HttpStatus.UNAUTHORIZED, exchange.getResponse().getStatusCode());
+    }
+
+    @Test
+    void shouldAllowLegitimateOpenApiDocsPathAndStripSpoofedHeaders() {
+        MockServerHttpRequest request = MockServerHttpRequest.get("/ticket-docs/v3/api-docs")
+                .header(SecurityConstants.HEADER_USER_ID, "1")
+                .header(SecurityConstants.HEADER_USER_ROLE, "ROLE_ADMIN")
+                .build();
+        ServerWebExchange exchange = MockServerWebExchange.from(request);
+        AtomicReference<ServerWebExchange> forwarded = new AtomicReference<>();
+
+        filter.filter(exchange, forwardedExchange -> {
+            forwarded.set(forwardedExchange);
+            return Mono.empty();
+        }).block();
+
+        assertNull(exchange.getResponse().getStatusCode());
+        assertNull(forwarded.get().getRequest().getHeaders().getFirst(SecurityConstants.HEADER_USER_ID));
+        assertNull(forwarded.get().getRequest().getHeaders().getFirst(SecurityConstants.HEADER_USER_ROLE));
+    }
 }

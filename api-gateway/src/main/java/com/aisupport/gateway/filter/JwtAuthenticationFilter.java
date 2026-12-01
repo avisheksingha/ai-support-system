@@ -46,12 +46,10 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
      * Service-specific public endpoints accessible without authentication.
      */
     private static final List<String> SERVICE_SPECIFIC_PUBLIC_ENDPOINTS = List.of(
-            "/auth-docs/**",
-            "/ticket-docs/**",
-            "/analysis-docs/**",
-            "/routing-docs/**",
-            "/rag-docs/**",
-            "/orchestration-docs/**",
+            "/*/v3/api-docs",
+            "/*/v3/api-docs/**",
+            "/*/swagger-ui/**",
+            "/*/swagger-ui.html",
             "/ws/**"
     );
 
@@ -82,6 +80,16 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
 	 */
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
+
+        // Unconditionally strip client-supplied identity headers before any routing or public-path bypass
+        exchange = exchange.mutate()
+                .request(builder -> builder.headers(headers -> {
+                    headers.remove(SecurityConstants.HEADER_USER_ID);
+                    headers.remove(SecurityConstants.HEADER_USER_ROLE);
+                    headers.remove(SecurityConstants.HEADER_USER_EMAIL);
+                    headers.remove(SecurityConstants.HEADER_USER_NAME);
+                }))
+                .build();
 
         ServerHttpRequest request = exchange.getRequest();
         String path = request.getURI().getPath();
