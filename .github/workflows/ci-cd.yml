@@ -69,7 +69,7 @@ jobs:
         run: mvn -B -ntp -f aisupport-parent/pom.xml -N install
 
       - name: Install common library
-        run: mvn -B -ntp -f common-library/pom.xml clean install -DskipTests
+        run: mvn -B -ntp -f common-library/pom.xml clean install
 
       - name: Build and test module
         run: mvn -B -ntp -f ${{ matrix.module }}/pom.xml clean test
@@ -134,6 +134,7 @@ jobs:
           docker build -t ${DOCKER_USER}/ai-analysis-service:latest -f ai-analysis-service/Dockerfile .
           docker build -t ${DOCKER_USER}/routing-service:latest -f routing-service/Dockerfile .
           docker build -t ${DOCKER_USER}/rag-service:latest -f rag-service/Dockerfile .
+          docker build -t ${DOCKER_USER}/ai-orchestration-service:latest -f ai-orchestration-service/Dockerfile .
 
       - name: Push Docker images
         if: ${{ env.DOCKER_USERNAME != '' && env.DOCKER_PASSWORD != '' }}
@@ -147,6 +148,7 @@ jobs:
           docker push ${DOCKER_USER}/ai-analysis-service:latest
           docker push ${DOCKER_USER}/routing-service:latest
           docker push ${DOCKER_USER}/rag-service:latest
+          docker push ${DOCKER_USER}/ai-orchestration-service:latest
 
       - name: Scan Docker images with Trivy
         if: ${{ env.DOCKER_USERNAME != '' && env.DOCKER_PASSWORD != '' }}
