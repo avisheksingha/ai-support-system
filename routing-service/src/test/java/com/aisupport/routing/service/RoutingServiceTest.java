@@ -19,6 +19,7 @@ import com.aisupport.common.enums.TicketPriority;
 import com.aisupport.common.event.EventType;
 import com.aisupport.common.event.TicketAnalyzedEvent;
 import com.aisupport.common.event.TicketRoutedEvent;
+import com.aisupport.routing.config.RoutingFallbackProperties;
 import com.aisupport.routing.entity.RoutingRule;
 import com.aisupport.routing.outbox.OutboxEventService;
 
@@ -36,7 +37,11 @@ class RoutingServiceTest {
 
     @BeforeEach
     void setUp() {
-        routingService = new RoutingService(ruleEvaluationService, outboxEventService, routingRuleRepository);
+        routingService = new RoutingService(
+                ruleEvaluationService,
+                outboxEventService,
+                routingRuleRepository,
+                new RoutingFallbackProperties());
     }
 
     @Test
