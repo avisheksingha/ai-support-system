@@ -38,6 +38,8 @@ class JwtAuthenticationFilterTest {
 
     private String generateToken(int expireInSeconds) {
         return Jwts.builder()
+                .issuer(SecurityConstants.JWT_ISSUER)
+                .audience().add(SecurityConstants.JWT_AUDIENCE).and()
                 .subject("100")
                 .claim("email", "test@test.com")
                 .claim("role", "ROLE_CUSTOMER")
@@ -107,7 +109,7 @@ class JwtAuthenticationFilterTest {
 
     @Test
     void shouldNotAuthenticateExpiredToken() {
-        String token = generateToken(-5); // expired 5 seconds ago
+        String token = generateToken(-35); // expired beyond 30s clock skew
 
         ServerWebExchange exchange = createExchange(token);
         GatewayFilterChain filterChain = exchange1 -> Mono.empty();

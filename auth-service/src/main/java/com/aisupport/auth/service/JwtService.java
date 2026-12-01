@@ -17,6 +17,7 @@ import com.aisupport.auth.entity.RefreshToken;
 import com.aisupport.auth.entity.User;
 import com.aisupport.auth.exception.TokenExpiredException;
 import com.aisupport.auth.repository.RefreshTokenRepository;
+import com.aisupport.common.security.SecurityConstants;
 
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
@@ -75,6 +76,8 @@ public class JwtService {
      */
     public String generateAccessToken(User user) {
         return Jwts.builder()
+                .issuer(SecurityConstants.JWT_ISSUER)
+                .audience().add(SecurityConstants.JWT_AUDIENCE).and()
                 .subject(user.getId().toString())
                 .claim("email", user.getEmail())
                 .claim("role", user.getRole())

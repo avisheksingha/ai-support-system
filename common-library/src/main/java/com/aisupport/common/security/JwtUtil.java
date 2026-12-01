@@ -59,25 +59,27 @@ public class JwtUtil {
         return claimsResolver.apply(claims);
     }
 
-    private Claims extractAllClaims(String token) {
+    public Claims parseClaims(String token) {
         return Jwts.parser()
                 .verifyWith(key)
+                .requireIssuer(SecurityConstants.JWT_ISSUER)
+                .requireAudience(SecurityConstants.JWT_AUDIENCE)
+                .clockSkewSeconds(30)
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
     }
 
+    private Claims extractAllClaims(String token) {
+        return parseClaims(token);
+    }
+
     public boolean isTokenValid(String token) {
         try {
-            extractAllClaims(token);
-            return !isTokenExpired(token);
+            parseClaims(token);
+            return true;
         } catch (JwtException | IllegalArgumentException e) {
             return false;
         }
-    }
-
-    private boolean isTokenExpired(String token) {
-        // CHANGED: Clean, modern Instant comparison. No more Date.from(...)
-        return extractExpiration(token).isBefore(Instant.now());
     }
 }

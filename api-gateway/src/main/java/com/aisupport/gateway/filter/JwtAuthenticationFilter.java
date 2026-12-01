@@ -20,6 +20,8 @@ import com.aisupport.common.security.CommonSecurityEndpoints;
 import com.aisupport.common.security.JwtUtil;
 import com.aisupport.common.security.SecurityConstants;
 
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Mono;
 
@@ -121,14 +123,16 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
 
         String token = authHeader.substring(SecurityConstants.BEARER_PREFIX.length());
 
-        if (!jwtUtil.isTokenValid(token)) {
-        	
+        final Claims claims;
+        try {
+            claims = jwtUtil.parseClaims(token);
+        } catch (JwtException | IllegalArgumentException e) {
             return onError(exchange,
-            		"Invalid JWT token",
-            		HttpStatus.UNAUTHORIZED);
+                    "Invalid JWT token",
+                    HttpStatus.UNAUTHORIZED);
         }
 
-        Instant expiration = jwtUtil.extractExpiration(token);
+        Instant expiration = claims.getExpiration().toInstant();
         long remainingSeconds = Duration.between(Instant.now(), expiration).getSeconds();
 
         if (remainingSeconds <= refreshThresholdSeconds) {
@@ -137,18 +141,17 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
                     "true");
         }
 
+        String userId = claims.getSubject();
+        String role = claims.get("role", String.class);
+        String email = claims.get("email", String.class);
+        String name = claims.get("name", String.class);
+
         exchange = exchange.mutate()
                 .request(builder -> builder
                         .headers(headers -> {
-                            headers.remove(SecurityConstants.HEADER_USER_ID);
-                            headers.remove(SecurityConstants.HEADER_USER_ROLE);
-                            headers.remove(SecurityConstants.HEADER_USER_EMAIL);
-                            headers.remove(SecurityConstants.HEADER_USER_NAME);
-                            headers.set(SecurityConstants.HEADER_USER_ID, jwtUtil.extractUserId(token));
-                            headers.set(SecurityConstants.HEADER_USER_ROLE, jwtUtil.extractRole(token));
-                            headers.set(SecurityConstants.HEADER_USER_EMAIL, jwtUtil.extractEmail(token));
-                            
-                            String name = jwtUtil.extractName(token);
+                            headers.set(SecurityConstants.HEADER_USER_ID, userId);
+                            headers.set(SecurityConstants.HEADER_USER_ROLE, role);
+                            headers.set(SecurityConstants.HEADER_USER_EMAIL, email);
                             if (name != null) {
                                 headers.set(SecurityConstants.HEADER_USER_NAME, name);
                             }
