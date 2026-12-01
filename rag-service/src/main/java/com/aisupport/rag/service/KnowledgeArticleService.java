@@ -102,6 +102,7 @@ public class KnowledgeArticleService {
 
         boolean contentChanged = applyUpdates(existing, dto);
         if (contentChanged) {
+            embeddingService.deleteVectorChunks(id);
             existing.setEmbeddingStatus(EmbeddingStatus.PENDING);
         }
 
