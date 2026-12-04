@@ -37,7 +37,7 @@ class WorkflowToolFailureIT extends AbstractIntegrationTest {
     void testWorkflowHandlesToolTimeoutGracefully() {
         // Given
         String ticketNumber = UUID.randomUUID().toString();
-        Long ticketId = 100L;
+        Long ticketId = Math.abs(UUID.randomUUID().getMostSignificantBits());
         TicketCreatedEvent event = new TicketCreatedEvent();
         event.setTicketId(ticketId); event.setTicketNumber(ticketNumber);
         event.setSubject("Timeout Test");
