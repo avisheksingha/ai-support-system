@@ -10,9 +10,8 @@ import org.springframework.kafka.listener.DefaultErrorHandler;
 class KafkaErrorHandlerConfigTest {
 
     @Test
-    @SuppressWarnings("unchecked")
     void shouldCreateDefaultErrorHandlerWithBackoffAndDlqRecoverer() {
-        KafkaTemplate<Object, Object> kafkaTemplate = mock(KafkaTemplate.class);
+        KafkaTemplate<Object, Object> kafkaTemplate = mock();
         DefaultErrorHandler handler = new KafkaErrorHandlerConfig().kafkaErrorHandler(kafkaTemplate);
         assertThat(handler).isNotNull();
     }
