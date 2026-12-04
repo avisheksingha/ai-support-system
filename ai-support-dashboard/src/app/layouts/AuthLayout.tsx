@@ -1,6 +1,8 @@
 import { Outlet } from "react-router";
 import { Bot } from "lucide-react";
 
+const CURRENT_YEAR = new Date().getFullYear();
+
 export function AuthLayout() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-muted text-foreground relative py-12 px-4 sm:px-6 lg:px-8">
@@ -24,7 +26,7 @@ export function AuthLayout() {
         {/* Footer inside the card */}
         <div className="mt-8 border-t border-border w-full pt-6 text-center space-y-1">
           <p className="text-xs text-muted-foreground">
-            © {new Date().getFullYear()} AI Support System
+            © {CURRENT_YEAR} AI Support System
           </p>
           <p className="text-[10px] text-muted-foreground/60">
             Secured by JWT · Role-Based Access Control
