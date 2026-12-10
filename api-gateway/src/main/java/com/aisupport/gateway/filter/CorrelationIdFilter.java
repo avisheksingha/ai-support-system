@@ -20,7 +20,12 @@ public class CorrelationIdFilter implements GlobalFilter, Ordered {
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
 
-        String correlationId = UUID.randomUUID().toString();
+        String inboundId = exchange.getRequest().getHeaders().getFirst(CORRELATION_ID_HEADER);
+        String correlationId = (inboundId != null && !inboundId.isBlank())
+                ? inboundId
+                : UUID.randomUUID().toString();
+
+        exchange.getResponse().getHeaders().set(CORRELATION_ID_HEADER, correlationId);
 
         ServerWebExchange mutatedExchange = exchange.mutate()
                 .request(exchange.getRequest().mutate()

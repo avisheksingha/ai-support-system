@@ -1,0 +1,11 @@
+title = "ai-support-system gitleaks config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Allow placeholder values in .env.example and audit docs"
+paths = [
+  '''^\.env\.example$''',
+  '''^docs/reviews/.*\.md$''',
+]

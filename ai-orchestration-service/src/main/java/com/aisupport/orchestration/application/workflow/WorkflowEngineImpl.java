@@ -74,12 +74,20 @@ public class WorkflowEngineImpl implements WorkflowEngine {
 
     @Override
     public WorkflowExecutionResult execute(String workflowId, WorkflowContext context) {
-        log.info("Starting execution of workflow: {} for correlationId: {}", workflowId, context.getCorrelationId());
+        log.info("Starting execution of workflow: {} for ticketId={}, correlationId={}",
+                workflowId, context.getTicketId(), context.getCorrelationId());
 
-        if (executionRepository.existsByCorrelationIdAndDefinitionIdAndVersion(
-                context.getCorrelationId(), workflowId, 1)) { // Assume v1
-            log.warn("Idempotency check failed. Workflow {} for correlationId {} already processed.",
-                     workflowId, context.getCorrelationId());
+        WorkflowDefinition definition = workflowFactory.create(workflowId);
+        if (definition == null) {
+            log.error("Workflow definition not found for id: {}", workflowId);
+            initializeContext(workflowId, context);
+            return buildResult(workflowId, context, WorkflowStatus.FAILED, "Definition not found", 0, Instant.now());
+        }
+
+        if (context.getTicketId() != null && executionRepository.existsByTicketIdAndDefinitionIdAndVersion(
+                context.getTicketId(), workflowId, definition.getVersion())) {
+            log.warn("Idempotency check hit. Workflow {} v{} for ticketId {} already processed.",
+                    workflowId, definition.getVersion(), context.getTicketId());
             return WorkflowExecutionResult.builder()
                     .workflowId(workflowId)
                     .executionId(context.getExecutionId())

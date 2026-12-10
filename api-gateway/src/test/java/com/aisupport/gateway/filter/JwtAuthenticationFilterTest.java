@@ -38,6 +38,8 @@ class JwtAuthenticationFilterTest {
 
     private String generateToken(int expireInSeconds) {
         return Jwts.builder()
+                .issuer(SecurityConstants.JWT_ISSUER)
+                .audience().add(SecurityConstants.JWT_AUDIENCE).and()
                 .subject("100")
                 .claim("email", "test@test.com")
                 .claim("role", "ROLE_CUSTOMER")
@@ -103,11 +105,15 @@ class JwtAuthenticationFilterTest {
 
         assertEquals(HttpStatus.UNAUTHORIZED, exchange.getResponse().getStatusCode());
         assertNull(exchange.getResponse().getHeaders().getFirst(SecurityConstants.HEADER_ACCESS_TOKEN_REFRESH));
+        String body = ((org.springframework.mock.http.server.reactive.MockServerHttpResponse) exchange.getResponse())
+                .getBodyAsString().block();
+        org.junit.jupiter.api.Assertions.assertTrue(body.contains("\"status\":401"));
+        org.junit.jupiter.api.Assertions.assertTrue(body.contains("\"message\":\"Invalid JWT token\""));
     }
 
     @Test
     void shouldNotAuthenticateExpiredToken() {
-        String token = generateToken(-5); // expired 5 seconds ago
+        String token = generateToken(-35); // expired beyond 30s clock skew
 
         ServerWebExchange exchange = createExchange(token);
         GatewayFilterChain filterChain = exchange1 -> Mono.empty();
@@ -141,5 +147,50 @@ class JwtAuthenticationFilterTest {
                 .getFirst(SecurityConstants.HEADER_USER_ROLE));
         assertEquals("test@test.com", forwarded.get().getRequest().getHeaders()
                 .getFirst(SecurityConstants.HEADER_USER_EMAIL));
+    }
+
+    @Test
+    void shouldRejectDocsRewriteApiPathWithForgedHeaders() {
+        MockServerHttpRequest request = MockServerHttpRequest.get("/ticket-docs/api/v1/tickets")
+                .header(SecurityConstants.HEADER_USER_ID, "1")
+                .header(SecurityConstants.HEADER_USER_ROLE, "ROLE_ADMIN")
+                .build();
+        ServerWebExchange exchange = MockServerWebExchange.from(request);
+
+        filter.filter(exchange, forwardedExchange -> Mono.empty()).block();
+
+        assertEquals(HttpStatus.UNAUTHORIZED, exchange.getResponse().getStatusCode());
+    }
+
+    @Test
+    void shouldAllowLegitimateOpenApiDocsPathAndStripSpoofedHeaders() {
+        MockServerHttpRequest request = MockServerHttpRequest.get("/ticket-docs/v3/api-docs")
+                .header(SecurityConstants.HEADER_USER_ID, "1")
+                .header(SecurityConstants.HEADER_USER_ROLE, "ROLE_ADMIN")
+                .build();
+        ServerWebExchange exchange = MockServerWebExchange.from(request);
+        AtomicReference<ServerWebExchange> forwarded = new AtomicReference<>();
+
+        filter.filter(exchange, forwardedExchange -> {
+            forwarded.set(forwardedExchange);
+            return Mono.empty();
+        }).block();
+
+        assertNull(exchange.getResponse().getStatusCode());
+        assertNull(forwarded.get().getRequest().getHeaders().getFirst(SecurityConstants.HEADER_USER_ID));
+        assertNull(forwarded.get().getRequest().getHeaders().getFirst(SecurityConstants.HEADER_USER_ROLE));
+    }
+
+    @Test
+    void shouldDenyExternalAccessToInternalServiceEndpoints() {
+        String token = generateToken(300);
+        MockServerHttpRequest request = MockServerHttpRequest.get("/rag-service/api/internal/rag/articles")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .build();
+        ServerWebExchange exchange = MockServerWebExchange.from(request);
+
+        filter.filter(exchange, forwardedExchange -> Mono.empty()).block();
+
+        assertEquals(HttpStatus.FORBIDDEN, exchange.getResponse().getStatusCode());
     }
 }

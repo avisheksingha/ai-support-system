@@ -18,4 +18,8 @@ public class SecurityConstants {
     
     // Role Prefixes
     public static final String ROLE_PREFIX = "ROLE_";
+
+    // JWT Claims
+    public static final String JWT_ISSUER = "ai-support-auth";
+    public static final String JWT_AUDIENCE = "ai-support-api";
 }

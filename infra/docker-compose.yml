@@ -7,8 +7,9 @@ services:
     image: confluentinc/cp-kafka:8.4.1
     container_name: kafka
     ports:
-      - "9092:9092"
-      - "29092:29092"
+      - "127.0.0.1:9092:9092"
+      - "127.0.0.1:29092:29092"
+    mem_limit: 1g
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: 'broker,controller'
@@ -35,7 +36,7 @@ services:
   # Postgres
   # ==========================================
   postgres:
-    image: ankane/pgvector:latest
+    image: pgvector/pgvector:pg16
     container_name: postgres
     command: ["postgres", "-p", "5433"]
     environment:
@@ -43,8 +44,16 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD}
     volumes:
       - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+      - pgdata:/var/lib/postgresql/data
     ports:
-      - "5433:5433"
+      - "127.0.0.1:5433:5433"
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-postgres} -p 5433"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
 
   # ==========================================
   # Redpanda Console
@@ -56,7 +65,11 @@ services:
       KAFKA_BROKERS: kafka:9092
       SERVER_LISTENPORT: 8080
     ports:
-      - "9090:8080" # Avoids conflict with API Gateway on host port 8080
+      - "127.0.0.1:9090:8080" # Avoids conflict with API Gateway on host port 8080
+    mem_limit: 512m
     depends_on:
       kafka:
         condition: service_healthy
+
+volumes:
+  pgdata:

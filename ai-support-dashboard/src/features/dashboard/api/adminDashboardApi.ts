@@ -85,7 +85,7 @@ export const adminDashboardApi = {
     try {
       const response = await actuatorClient.get("/actuator/health");
       return response.data;
-    } catch (error) {
+    } catch {
       // Return degraded status if actuator is unavailable
       return { status: "DOWN" };
     }

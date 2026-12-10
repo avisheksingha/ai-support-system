@@ -10,16 +10,24 @@ import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.http.server.reactive.ServerHttpResponse;
 import org.springframework.stereotype.Component;
 import org.springframework.util.AntPathMatcher;
 import org.springframework.web.server.ServerWebExchange;
 
+import com.aisupport.common.exception.ErrorResponse;
 import com.aisupport.common.security.CommonSecurityEndpoints;
 import com.aisupport.common.security.JwtUtil;
 import com.aisupport.common.security.SecurityConstants;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Mono;
 
@@ -31,6 +39,9 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
 
     private final JwtUtil jwtUtil;
     private final long refreshThresholdSeconds;
+    private final ObjectMapper objectMapper = new ObjectMapper()
+            .registerModule(new JavaTimeModule())
+            .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
 
     /**
      * Public authentication endpoints (register/login/refresh) that bypass JWT validation.
@@ -46,12 +57,10 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
      * Service-specific public endpoints accessible without authentication.
      */
     private static final List<String> SERVICE_SPECIFIC_PUBLIC_ENDPOINTS = List.of(
-            "/auth-docs/**",
-            "/ticket-docs/**",
-            "/analysis-docs/**",
-            "/routing-docs/**",
-            "/rag-docs/**",
-            "/orchestration-docs/**",
+            "/*/v3/api-docs",
+            "/*/v3/api-docs/**",
+            "/*/swagger-ui/**",
+            "/*/swagger-ui.html",
             "/ws/**"
     );
 
@@ -83,8 +92,26 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
 
+        // Unconditionally strip client-supplied identity headers before any routing or public-path bypass
+        exchange = exchange.mutate()
+                .request(builder -> builder.headers(headers -> {
+                    headers.remove(SecurityConstants.HEADER_USER_ID);
+                    headers.remove(SecurityConstants.HEADER_USER_ROLE);
+                    headers.remove(SecurityConstants.HEADER_USER_EMAIL);
+                    headers.remove(SecurityConstants.HEADER_USER_NAME);
+                }))
+                .build();
+
         ServerHttpRequest request = exchange.getRequest();
         String path = request.getURI().getPath();
+
+        // Block external access to service-internal endpoints (including discovery-locator paths)
+        if (PATH_MATCHER.match("/api/internal/**", path)
+                || PATH_MATCHER.match("/*/api/internal/**", path)) {
+            return onError(exchange,
+                    "Internal endpoints are not externally accessible",
+                    HttpStatus.FORBIDDEN);
+        }
 
         boolean isPublic = ALL_PUBLIC_ENDPOINTS.stream()
                 .anyMatch(pattern -> PATH_MATCHER.match(pattern, path));
@@ -105,14 +132,16 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
 
         String token = authHeader.substring(SecurityConstants.BEARER_PREFIX.length());
 
-        if (!jwtUtil.isTokenValid(token)) {
-        	
+        final Claims claims;
+        try {
+            claims = jwtUtil.parseClaims(token);
+        } catch (JwtException | IllegalArgumentException e) {
             return onError(exchange,
-            		"Invalid JWT token",
-            		HttpStatus.UNAUTHORIZED);
+                    "Invalid JWT token",
+                    HttpStatus.UNAUTHORIZED);
         }
 
-        Instant expiration = jwtUtil.extractExpiration(token);
+        Instant expiration = claims.getExpiration().toInstant();
         long remainingSeconds = Duration.between(Instant.now(), expiration).getSeconds();
 
         if (remainingSeconds <= refreshThresholdSeconds) {
@@ -121,18 +150,17 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
                     "true");
         }
 
+        String userId = claims.getSubject();
+        String role = claims.get("role", String.class);
+        String email = claims.get("email", String.class);
+        String name = claims.get("name", String.class);
+
         exchange = exchange.mutate()
                 .request(builder -> builder
                         .headers(headers -> {
-                            headers.remove(SecurityConstants.HEADER_USER_ID);
-                            headers.remove(SecurityConstants.HEADER_USER_ROLE);
-                            headers.remove(SecurityConstants.HEADER_USER_EMAIL);
-                            headers.remove(SecurityConstants.HEADER_USER_NAME);
-                            headers.set(SecurityConstants.HEADER_USER_ID, jwtUtil.extractUserId(token));
-                            headers.set(SecurityConstants.HEADER_USER_ROLE, jwtUtil.extractRole(token));
-                            headers.set(SecurityConstants.HEADER_USER_EMAIL, jwtUtil.extractEmail(token));
-                            
-                            String name = jwtUtil.extractName(token);
+                            headers.set(SecurityConstants.HEADER_USER_ID, userId);
+                            headers.set(SecurityConstants.HEADER_USER_ROLE, role);
+                            headers.set(SecurityConstants.HEADER_USER_EMAIL, email);
                             if (name != null) {
                                 headers.set(SecurityConstants.HEADER_USER_NAME, name);
                             }
@@ -156,8 +184,20 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
 		
 		ServerHttpResponse response = exchange.getResponse();
 		response.setStatusCode(status);
-		
-		return response.setComplete();
+		response.getHeaders().setContentType(MediaType.APPLICATION_JSON);
+
+		ErrorResponse errorBody = ErrorResponse.of(
+				status.value(),
+				status.getReasonPhrase(),
+				message,
+				exchange.getRequest().getURI().getPath());
+		try {
+			byte[] bytes = objectMapper.writeValueAsBytes(errorBody);
+			return response.writeWith(Mono.just(response.bufferFactory().wrap(bytes)));
+		} catch (JsonProcessingException e) {
+			log.error("Failed to serialize error response", e);
+			return response.setComplete();
+		}
 	}
 
     /**

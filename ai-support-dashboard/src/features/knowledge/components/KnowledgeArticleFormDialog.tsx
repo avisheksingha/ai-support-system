@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -23,27 +23,28 @@ export function KnowledgeArticleFormDialog({
   initialData,
   onSubmit,
 }: KnowledgeArticleFormDialogProps) {
-  const [title, setTitle] = useState('');
-  const [content, setContent] = useState('');
-  const [category, setCategory] = useState('');
-  const [tags, setTags] = useState('');
-  const [status, setStatus] = useState<KnowledgeArticleStatus>('DRAFT');
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <KnowledgeArticleFormContent
+        key={`${initialData?.id ?? 'new'}-${open}`}
+        initialData={initialData ?? null}
+        onOpenChange={onOpenChange}
+        onSubmit={onSubmit}
+      />
+    </Dialog>
+  );
+}
 
-  useEffect(() => {
-    if (initialData) {
-      setTitle(initialData.title || '');
-      setContent(initialData.content || '');
-      setCategory(initialData.category || '');
-      setTags((initialData.tags || []).join(', '));
-      setStatus(initialData.status || 'DRAFT');
-    } else {
-      setTitle('');
-      setContent('');
-      setCategory('');
-      setTags('');
-      setStatus('DRAFT');
-    }
-  }, [initialData, open]);
+function KnowledgeArticleFormContent({
+  initialData,
+  onOpenChange,
+  onSubmit,
+}: Omit<KnowledgeArticleFormDialogProps, 'open'>) {
+  const [title, setTitle] = useState(initialData?.title || '');
+  const [content, setContent] = useState(initialData?.content || '');
+  const [category, setCategory] = useState(initialData?.category || '');
+  const [tags, setTags] = useState((initialData?.tags || []).join(', '));
+  const [status, setStatus] = useState<KnowledgeArticleStatus>(initialData?.status || 'DRAFT');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -58,7 +59,6 @@ export function KnowledgeArticleFormDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="bg-background border-border text-foreground sm:max-w-[550px]">
         <DialogHeader>
           <DialogTitle className="text-lg font-semibold pr-8">
@@ -167,6 +167,5 @@ export function KnowledgeArticleFormDialog({
           </DialogFooter>
         </form>
       </DialogContent>
-    </Dialog>
   );
 }

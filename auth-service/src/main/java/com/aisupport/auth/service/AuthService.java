@@ -15,6 +15,7 @@ import com.aisupport.auth.entity.LoginAudit;
 import com.aisupport.auth.entity.RefreshToken;
 import com.aisupport.auth.entity.User;
 import com.aisupport.auth.exception.AuthException;
+import com.aisupport.auth.exception.TokenExpiredException;
 import com.aisupport.auth.mapper.UserMapper;
 import com.aisupport.auth.repository.LoginAuditRepository;
 import com.aisupport.auth.repository.RefreshTokenRepository;
@@ -78,22 +79,29 @@ public class AuthService {
         return buildAuthResponse(user);
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = {AuthException.class, TokenExpiredException.class})
     public AuthResponse refresh(RefreshRequest request) {
         String tokenHash = jwtService.hashRefreshToken(request.getRefreshToken());
-        return refreshTokenRepository.findByTokenForUpdate(tokenHash)
-                .map(jwtService::verifyRefreshTokenExpiration)
-                .map(oldToken -> {
-                    User user = oldToken.getUser();
-                    if (!user.isEnabled() || user.isLocked()) {
-                        refreshTokenRepository.deleteAllByUserId(user.getId());
-                        throw new AuthException(HttpStatus.UNAUTHORIZED, "Account is locked or disabled");
-                    }
-                    refreshTokenRepository.delete(oldToken);
-                    refreshTokenRepository.flush();
-                    return buildAuthResponse(user);
-                })
+        RefreshToken oldToken = refreshTokenRepository.findByTokenForUpdate(tokenHash)
                 .orElseThrow(() -> new AuthException(HttpStatus.UNAUTHORIZED, "Invalid refresh token"));
+
+        User user = oldToken.getUser();
+        if (oldToken.isRevoked()) {
+            refreshTokenRepository.deleteAllByUserId(user.getId());
+            throw new AuthException(HttpStatus.UNAUTHORIZED, "Refresh token reuse detected");
+        }
+
+        jwtService.verifyRefreshTokenExpiration(oldToken);
+
+        if (!user.isEnabled() || user.isLocked()) {
+            refreshTokenRepository.deleteAllByUserId(user.getId());
+            throw new AuthException(HttpStatus.UNAUTHORIZED, "Account is locked or disabled");
+        }
+
+        oldToken.setRevoked(true);
+        refreshTokenRepository.save(oldToken);
+        refreshTokenRepository.flush();
+        return buildAuthResponse(user, oldToken.getFamilyId());
     }
 
     @Transactional
@@ -108,8 +116,14 @@ public class AuthService {
     }
 
     private AuthResponse buildAuthResponse(User user) {
+        return buildAuthResponse(user, null);
+    }
+
+    private AuthResponse buildAuthResponse(User user, String familyId) {
         String accessToken = jwtService.generateAccessToken(user);
-        RefreshToken refreshToken = jwtService.generateRefreshToken(user);
+        RefreshToken refreshToken = familyId != null
+                ? jwtService.generateRefreshToken(user, familyId)
+                : jwtService.generateRefreshToken(user);
 
         return AuthResponse.builder()
                 .accessToken(accessToken)

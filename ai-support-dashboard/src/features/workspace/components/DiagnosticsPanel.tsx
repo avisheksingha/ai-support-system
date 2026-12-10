@@ -33,7 +33,7 @@ export function DiagnosticsPanel({ ticket, analysis, routing, knowledge }: Diagn
         {/* Request Metadata */}
         <DiagnosticSection title="Request Metadata" icon={<Activity className="h-4 w-4 text-muted-foreground" />}>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <DataPoint label="Request ID" value={`req_${ticket.id}_${Date.now().toString().slice(-6)}`} icon={<Hash />} />
+            <DataPoint label="Request ID" value={`req_${ticket.id}_${ticket.ticketNumber.slice(-6)}`} icon={<Hash />} />
             <DataPoint label="Correlation ID" value={`corr_${ticket.ticketNumber}`} icon={<Network />} />
             <DataPoint label="User ID" value={ticket.customerUserId} icon={<AlertCircle />} />
             <DataPoint label="Timestamp" value={ticket.createdAt} icon={<Clock />} />

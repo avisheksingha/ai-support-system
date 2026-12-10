@@ -2,8 +2,6 @@ package com.aisupport.analysis.outbox;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -14,7 +12,7 @@ import org.slf4j.MDC;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.aisupport.common.constants.Correlation;
 import com.aisupport.common.constants.HttpHeaders;
@@ -36,26 +34,19 @@ public class OutboxEventPublisher {
     private final OutboxEventRepository repository;
     private final ObjectMapper objectMapper;
     private final KafkaTemplate<String, Object> kafkaTemplate;
+    private final TransactionTemplate transactionTemplate;
 
     @Scheduled(fixedDelay = 2000)
-    @Transactional
     public void publishPendingEvents() {
-        List<OutboxEvent> candidates = new ArrayList<>();
-        candidates.addAll(repository.findTop50ByStatusOrderByCreatedAtAsc(OutboxEvent.Status.PENDING));
-        candidates.addAll(repository.findByStatusAndRetryCountLessThan(
-                OutboxEvent.Status.FAILED, OutboxEvent.MAX_RETRIES
-        ));
-        List<OutboxEvent> events = candidates.stream()
-                .sorted(Comparator.comparing(OutboxEvent::getCreatedAt))
-                .limit(50)
-                .toList();
-        
-        if (events.isEmpty()) {
+        List<OutboxEvent> events = transactionTemplate.execute(
+                status -> repository.findClaimableEvents(OutboxEvent.MAX_RETRIES));
+
+        if (events == null || events.isEmpty()) {
             return;
         }
-        
+
         log.debug("Publishing {} pending outbox events", events.size());
-        
+
         for (OutboxEvent event : events) {
             processEvent(event);
         }
@@ -90,6 +81,7 @@ public class OutboxEventPublisher {
 
             event.setStatus(OutboxEvent.Status.SENT);
             event.setProcessedAt(Instant.now());
+            transactionTemplate.executeWithoutResult(status -> repository.save(event));
 
             log.info("Published outbox event {}", event.getId());
 
@@ -129,6 +121,7 @@ public class OutboxEventPublisher {
             log.warn("Outbox event {} failed, retry {}/{}",
                     event.getId(), event.getRetryCount(), OutboxEvent.MAX_RETRIES);
         }
+        transactionTemplate.executeWithoutResult(status -> repository.save(event));
     }
     
     private Object deserializePayload(String payload, EventType eventType) {

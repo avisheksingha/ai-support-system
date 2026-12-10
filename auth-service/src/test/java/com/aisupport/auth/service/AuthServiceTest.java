@@ -1,9 +1,14 @@
 package com.aisupport.auth.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.Instant;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -12,7 +17,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.aisupport.auth.config.JwtConfig;
 import com.aisupport.auth.dto.request.LoginRequest;
+import com.aisupport.auth.dto.request.RefreshRequest;
 import com.aisupport.auth.dto.request.RegisterRequest;
+import com.aisupport.auth.entity.RefreshToken;
 import com.aisupport.auth.entity.User;
 import com.aisupport.auth.exception.AuthException;
 import com.aisupport.auth.mapper.UserMapper;
@@ -84,5 +91,79 @@ class AuthServiceTest {
         assertThatThrownBy(() -> authService.login(request, "127.0.0.1"))
                 .isInstanceOf(AuthException.class)
                 .hasMessageContaining("Invalid email or password");
+    }
+
+    @Test
+    void refresh_whenRevokedTokenReplayed_shouldRevokeAllUserTokens() {
+        User user = new User();
+        user.setId(7L);
+        user.setEnabled(true);
+        user.setLocked(false);
+
+        RefreshToken revokedToken = RefreshToken.builder()
+                .id(1L)
+                .user(user)
+                .token("hashed-token")
+                .familyId("fam-1")
+                .revoked(true)
+                .expiresAt(Instant.now().plusSeconds(3600))
+                .build();
+
+        RefreshRequest request = new RefreshRequest();
+        request.setRefreshToken("raw-token");
+
+        when(jwtService.hashRefreshToken("raw-token")).thenReturn("hashed-token");
+        when(refreshTokenRepository.findByTokenForUpdate("hashed-token")).thenReturn(Optional.of(revokedToken));
+
+        assertThatThrownBy(() -> authService.refresh(request))
+                .isInstanceOf(AuthException.class)
+                .hasMessageContaining("Refresh token reuse detected");
+
+        verify(refreshTokenRepository).deleteAllByUserId(7L);
+        verify(jwtService, never()).generateAccessToken(any());
+    }
+
+    @Test
+    void refresh_whenValidToken_shouldMarkOldTokenRevokedInsteadOfDeleting() {
+        User user = new User();
+        user.setId(7L);
+        user.setEnabled(true);
+        user.setLocked(false);
+
+        RefreshToken oldToken = RefreshToken.builder()
+                .id(1L)
+                .user(user)
+                .token("hashed-old")
+                .familyId("fam-1")
+                .revoked(false)
+                .expiresAt(Instant.now().plusSeconds(3600))
+                .build();
+
+        RefreshToken newToken = RefreshToken.builder()
+                .id(2L)
+                .user(user)
+                .token("hashed-new")
+                .rawToken("raw-new")
+                .familyId("fam-1")
+                .expiresAt(Instant.now().plusSeconds(3600))
+                .build();
+
+        RefreshRequest request = new RefreshRequest();
+        request.setRefreshToken("raw-old");
+
+        when(jwtService.hashRefreshToken("raw-old")).thenReturn("hashed-old");
+        when(refreshTokenRepository.findByTokenForUpdate("hashed-old")).thenReturn(Optional.of(oldToken));
+        when(jwtService.verifyRefreshTokenExpiration(oldToken)).thenReturn(oldToken);
+        when(jwtService.generateAccessToken(user)).thenReturn("new-access");
+        when(jwtService.generateRefreshToken(user, "fam-1")).thenReturn(newToken);
+        when(jwtConfig.getAccessTokenExpirationMs()).thenReturn(900000L);
+
+        var response = authService.refresh(request);
+
+        assertThat(response.getAccessToken()).isEqualTo("new-access");
+        assertThat(response.getRefreshToken()).isEqualTo("raw-new");
+        assertThat(oldToken.isRevoked()).isTrue();
+        verify(refreshTokenRepository).save(oldToken);
+        verify(refreshTokenRepository, never()).delete(oldToken);
     }
 }

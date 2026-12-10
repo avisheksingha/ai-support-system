@@ -110,7 +110,7 @@ public class Ticket extends AuditableEntity {
      */
     private static final Map<TicketStatus, Set<TicketStatus>> VALID_TRANSITIONS = Map.of(
 	    TicketStatus.NEW,          Set.of(TicketStatus.ANALYZING, TicketStatus.ASSIGNED), // fast-path
-	    TicketStatus.ANALYZING,    Set.of(TicketStatus.ANALYZED),
+	    TicketStatus.ANALYZING,    Set.of(TicketStatus.ANALYZED, TicketStatus.ASSIGNED), // allow direct assign on partial orchestration
 	    TicketStatus.ANALYZED,     Set.of(TicketStatus.ASSIGNED),
 	    TicketStatus.ASSIGNED,     Set.of(TicketStatus.IN_PROGRESS),
 	    TicketStatus.IN_PROGRESS,  Set.of(TicketStatus.RESOLVED),

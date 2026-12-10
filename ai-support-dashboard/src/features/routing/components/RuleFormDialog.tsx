@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import type { RoutingRule, RoutingRuleRequest } from "../types";
 import type { TicketPriority } from "@/shared/types/ticket";
 import { Button } from "@/components/ui/button";
@@ -64,60 +64,44 @@ export function RuleFormDialog({
   onSave,
   isLoading = false,
 }: RuleFormDialogProps) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <RuleFormContent
+        key={`${rule?.id ?? "new"}-${open}`}
+        onOpenChange={onOpenChange}
+        rule={rule}
+        onSave={onSave}
+        isLoading={isLoading}
+      />
+    </Dialog>
+  );
+}
+
+function RuleFormContent({
+  onOpenChange,
+  rule,
+  onSave,
+  isLoading = false,
+}: Omit<RuleFormDialogProps, "open">) {
   const isEdit = !!rule;
+  const hasCommonTeam = rule ? COMMON_TEAMS.includes(rule.assignToTeam) : true;
 
-  const [ruleName, setRuleName] = useState("");
-  const [description, setDescription] = useState("");
-  const [priority, setPriority] = useState<number>(50);
-  const [assignToTeam, setAssignToTeam] = useState("general-support");
-  const [customTeam, setCustomTeam] = useState("");
-  const [isCustomTeam, setIsCustomTeam] = useState(false);
-  const [slaHours, setSlaHours] = useState<number>(24);
-  const [priorityOverride, setPriorityOverride] = useState<string>("NONE");
-  const [intentPattern, setIntentPattern] = useState("ALL");
-  const [urgencyPattern, setUrgencyPattern] = useState("ALL");
-  const [sentimentPattern, setSentimentPattern] = useState("ALL");
+  const [ruleName, setRuleName] = useState(rule?.ruleName || "");
+  const [description, setDescription] = useState(rule?.description || "");
+  const [priority, setPriority] = useState<number>(rule?.priority ?? 50);
+  const [assignToTeam, setAssignToTeam] = useState(
+    rule ? (hasCommonTeam ? rule.assignToTeam : "CUSTOM") : "general-support"
+  );
+  const [customTeam, setCustomTeam] = useState(rule && !hasCommonTeam ? rule.assignToTeam : "");
+  const [isCustomTeam, setIsCustomTeam] = useState(rule ? !hasCommonTeam : false);
+  const [slaHours, setSlaHours] = useState<number>(rule?.slaHours ?? 24);
+  const [priorityOverride, setPriorityOverride] = useState<string>(rule?.priorityOverride || "NONE");
+  const [intentPattern, setIntentPattern] = useState(rule?.intentPattern || "ALL");
+  const [urgencyPattern, setUrgencyPattern] = useState(rule?.urgencyPattern || "ALL");
+  const [sentimentPattern, setSentimentPattern] = useState(rule?.sentimentPattern || "ALL");
   const [keywordInput, setKeywordInput] = useState("");
-  const [keywords, setKeywords] = useState<string[]>([]);
-  const [active, setActive] = useState(true);
-
-  useEffect(() => {
-    if (rule) {
-      setRuleName(rule.ruleName || "");
-      setDescription(rule.description || "");
-      setPriority(rule.priority ?? 50);
-      if (COMMON_TEAMS.includes(rule.assignToTeam)) {
-        setAssignToTeam(rule.assignToTeam);
-        setIsCustomTeam(false);
-        setCustomTeam("");
-      } else {
-        setAssignToTeam("CUSTOM");
-        setIsCustomTeam(true);
-        setCustomTeam(rule.assignToTeam);
-      }
-      setSlaHours(rule.slaHours ?? 24);
-      setPriorityOverride(rule.priorityOverride || "NONE");
-      setIntentPattern(rule.intentPattern || "ALL");
-      setUrgencyPattern(rule.urgencyPattern || "ALL");
-      setSentimentPattern(rule.sentimentPattern || "ALL");
-      setKeywords(rule.keywordPatterns || []);
-      setActive(rule.active ?? true);
-    } else {
-      setRuleName("");
-      setDescription("");
-      setPriority(50);
-      setAssignToTeam("general-support");
-      setIsCustomTeam(false);
-      setCustomTeam("");
-      setSlaHours(24);
-      setPriorityOverride("NONE");
-      setIntentPattern("ALL");
-      setUrgencyPattern("ALL");
-      setSentimentPattern("ALL");
-      setKeywords([]);
-      setActive(true);
-    }
-  }, [rule, open]);
+  const [keywords, setKeywords] = useState<string[]>(rule?.keywordPatterns || []);
+  const [active, setActive] = useState(rule?.active ?? true);
 
   const handleAddKeyword = () => {
     const trimmed = keywordInput.trim().toLowerCase();
@@ -156,7 +140,6 @@ export function RuleFormDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto bg-card border-border text-foreground p-0 gap-0">
         
         {/* Cover banner */}
@@ -438,6 +421,5 @@ export function RuleFormDialog({
           </form>
         </div>
       </DialogContent>
-    </Dialog>
   );
 }

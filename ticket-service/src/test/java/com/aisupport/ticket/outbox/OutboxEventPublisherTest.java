@@ -1,8 +1,11 @@
 package com.aisupport.ticket.outbox;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -20,6 +23,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.support.SendResult;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.SimpleTransactionStatus;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.aisupport.common.enums.OutboxStatus;
 import com.aisupport.common.event.EventType;
@@ -39,11 +46,17 @@ class OutboxEventPublisherTest {
     @Mock
     private KafkaTemplate<String, Object> kafkaTemplate;
 
+    @Mock
+    private PlatformTransactionManager transactionManager;
+
     private OutboxEventPublisher publisher;
 
     @BeforeEach
     void setUp() {
-        publisher = new OutboxEventPublisher(repository, objectMapper, kafkaTemplate);
+        lenient().when(transactionManager.getTransaction(any(TransactionDefinition.class)))
+                .thenReturn(new SimpleTransactionStatus());
+        publisher = new OutboxEventPublisher(
+                repository, objectMapper, kafkaTemplate, new TransactionTemplate(transactionManager));
     }
 
     @Test
@@ -59,10 +72,7 @@ class OutboxEventPublisherTest {
                 .build();
         failedEvent.setCreatedAt(Instant.now().minus(1, ChronoUnit.MINUTES));
 
-        when(repository.findTop50ByStatusOrderByCreatedAtAsc(OutboxStatus.PENDING))
-                .thenReturn(List.of());
-        when(repository.findByStatusAndRetryCountLessThan(
-        		OutboxStatus.FAILED, OutboxEvent.MAX_RETRIES))
+        when(repository.findClaimableEvents(OutboxEvent.MAX_RETRIES))
                 .thenReturn(List.of(failedEvent));
 
         TicketCreatedEvent payload = TicketCreatedEvent.builder()
@@ -86,8 +96,9 @@ class OutboxEventPublisherTest {
 
         publisher.publishEvents();
 
-        verify(repository).findByStatusAndRetryCountLessThan(
-        		OutboxStatus.FAILED, OutboxEvent.MAX_RETRIES);
+        verify(repository).findClaimableEvents(OutboxEvent.MAX_RETRIES);
+        verify(repository).save(failedEvent);
+        verify(transactionManager, times(2)).commit(any());
         assertThat(failedEvent.getStatus()).isEqualTo(OutboxStatus.SENT);
         assertThat(failedEvent.getProcessedAt()).isNotNull();
     }
