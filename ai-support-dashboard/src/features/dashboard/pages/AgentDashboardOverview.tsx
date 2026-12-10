@@ -9,6 +9,8 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDistanceToNow } from "date-fns";
 
+const SHOW_PLACEHOLDER_SECTIONS = false;
+
 export function AgentDashboardOverview() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -325,7 +327,7 @@ export function AgentDashboardOverview() {
           </div>
 
           {/* Workload Visualization - Temporarily hidden */}
-          {false && (
+          {SHOW_PLACEHOLDER_SECTIONS && (
             <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm flex flex-col justify-center">
               <h3 className="text-[13px] font-bold text-slate-800 uppercase tracking-wider mb-6 flex items-center gap-2">
                 <Activity className="w-4 h-4 text-blue-500" /> Today's Workload
@@ -351,7 +353,7 @@ export function AgentDashboardOverview() {
           )}
 
           {/* Workflow Activity Card - Temporarily hidden */}
-          {false && (
+          {SHOW_PLACEHOLDER_SECTIONS && (
             <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm flex flex-col">
                <h3 className="text-[13px] font-bold text-slate-800 uppercase tracking-wider mb-5 flex items-center gap-2">
                 <Layers className="w-4 h-4 text-indigo-500" /> Workflow Activity
@@ -384,7 +386,7 @@ export function AgentDashboardOverview() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Recent Assignments Table - Temporarily hidden */}
-          {false && (
+          {SHOW_PLACEHOLDER_SECTIONS && (
             <div className="bg-white border border-slate-200 rounded-xl shadow-sm flex flex-col overflow-hidden">
               <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
                  <h3 className="text-[13px] font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
@@ -450,7 +452,7 @@ export function AgentDashboardOverview() {
       </div>
 
       {/* --- SECTION: TEAM & SYSTEM HEALTH (Temporarily Hidden) --- */}
-      {false && (
+      {SHOW_PLACEHOLDER_SECTIONS && (
         <div className="flex flex-col gap-6 mt-2 mb-8">
           <h2 className="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
             <Server className="w-4 h-4 text-slate-600"/> Team & Infrastructure

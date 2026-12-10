@@ -9,5 +9,5 @@ import com.aisupport.orchestration.infrastructure.persistence.entity.WorkflowExe
 public interface WorkflowExecutionRepository extends JpaRepository<WorkflowExecutionEntity, String> {
     Optional<WorkflowExecutionEntity> findByCorrelationId(String correlationId);
     Optional<WorkflowExecutionEntity> findByTicketId(Long ticketId);
-    boolean existsByCorrelationIdAndDefinitionIdAndVersion(String correlationId, String definitionId, Integer version);
+    boolean existsByTicketIdAndDefinitionIdAndVersion(Long ticketId, String definitionId, Integer version);
 }

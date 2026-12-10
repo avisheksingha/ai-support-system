@@ -54,9 +54,9 @@ public class OrchestrationEventConsumer {
                 return;
             }
 
-            // Idempotency
-            if (workflowExecutionRepository.findByCorrelationId(correlationId).isPresent()) {
-                log.info("Workflow already executed for correlationId={}", correlationId);
+            // Idempotency keyed on ticketId (independent of correlationId header)
+            if (event.getTicketId() != null && workflowExecutionRepository.findByTicketId(event.getTicketId()).isPresent()) {
+                log.info("Workflow already executed for ticketId={}", event.getTicketId());
                 return;
             }
 

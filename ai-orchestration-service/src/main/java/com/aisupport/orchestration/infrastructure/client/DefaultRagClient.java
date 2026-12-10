@@ -1,6 +1,7 @@
 package com.aisupport.orchestration.infrastructure.client;
 
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -118,17 +119,25 @@ public class DefaultRagClient implements RagClient {
         Object rawSources = response.get("sources");
         if (rawSources instanceof List<?> sourceList) {
             sources = sourceList.stream()
-                    .filter(Map.class::isInstance)
-                    .map(DefaultRagClient::castToMap)
+                    .<Map<String, Object>>mapMulti((item, consumer) -> {
+                        if (item instanceof Map<?, ?> rawMap) {
+                            consumer.accept(toStringKeyedMap(rawMap));
+                        }
+                    })
                     .toList();
         }
         
         return new KnowledgeContext(answer, knowledgeFound, model, retrievedDocumentCount, matchedArticleTitles, sources);
     }
 
-    @SuppressWarnings("unchecked")
-    private static Map<String, Object> castToMap(Object obj) {
-        return (Map<String, Object>) obj;
+    private static Map<String, Object> toStringKeyedMap(Map<?, ?> rawMap) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        rawMap.forEach((key, value) -> {
+            if (key != null) {
+                result.put(key.toString(), value);
+            }
+        });
+        return result;
     }
 
     private Integer extractInteger(Map<?, ?> map, String key) {

@@ -24,7 +24,7 @@ public class ResilientAnalysisClient implements AnalysisClient {
 
     @Override
     @CircuitBreaker(name = "analysis", fallbackMethod = "analyzeFallback")
-    @Retry(name = "analysis", fallbackMethod = "analyzeFallback")
+    @Retry(name = "analysis")
     public Result<AnalysisResult> analyze(Long ticketId, String content) {
         return defaultAnalysisClient.analyze(ticketId, content);
     }
@@ -37,7 +37,7 @@ public class ResilientAnalysisClient implements AnalysisClient {
 
     @Override
     @CircuitBreaker(name = "analysis", fallbackMethod = "getAnalysisFallback")
-    @Retry(name = "analysis", fallbackMethod = "getAnalysisFallback")
+    @Retry(name = "analysis")
     public Result<AnalysisResult> getAnalysis(Long ticketId) {
         return defaultAnalysisClient.getAnalysis(ticketId);
     }
@@ -50,7 +50,7 @@ public class ResilientAnalysisClient implements AnalysisClient {
 
     @Override
     @CircuitBreaker(name = "analysis", fallbackMethod = "getAdminStatsFallback")
-    @Retry(name = "analysis", fallbackMethod = "getAdminStatsFallback")
+    @Retry(name = "analysis")
     public Result<AdminAnalysisStatsResponse> getAdminStats() {
         return defaultAnalysisClient.getAdminStats();
     }

@@ -13,6 +13,7 @@ import com.aisupport.common.enums.TicketPriority;
 import com.aisupport.common.event.EventType;
 import com.aisupport.common.event.TicketAnalyzedEvent;
 import com.aisupport.common.event.TicketRoutedEvent;
+import com.aisupport.routing.config.RoutingFallbackProperties;
 import com.aisupport.routing.dto.RoutingRuleDTO;
 import com.aisupport.routing.dto.RoutingRuleRequestDTO;
 import com.aisupport.routing.dto.RoutingRuleStatsDTO;
@@ -39,6 +40,7 @@ public class RoutingService {
     private final RuleEvaluationService ruleEvaluationService;
     private final OutboxEventService outboxService;
     private final RoutingRuleRepository routingRuleRepository;
+    private final RoutingFallbackProperties fallbackProperties;
 
     /**
      * Resolves assignment, priority, and SLA for a ticket analysis result,
@@ -54,26 +56,7 @@ public class RoutingService {
         log.info("Routing ticketId={} using DB rules", ticketId);
 
         RoutingRule rule = ruleEvaluationService.evaluate(event);
-
-        String team = rule != null ? rule.getAssignToTeam() : "general-support";
-        
-        TicketPriority priority = rule != null && rule.getPriorityOverride() != null
-                ? rule.getPriorityOverride()
-                : TicketPriority.MEDIUM;
-
-        Integer sla = rule != null && rule.getSlaHours() != null
-                ? rule.getSlaHours()
-                : 24;
-
-        TicketRoutedEvent routedEvent = TicketRoutedEvent.builder()
-                .ticketId(ticketId)
-                .assignToTeam(team)
-                .priority(priority)
-                .slaHours(sla)
-                .intent(event.getAnalysis().intent())
-                .sentiment(event.getAnalysis().sentiment())
-                .urgency(event.getAnalysis().urgency())
-                .build();
+        TicketRoutedEvent routedEvent = buildRoutedEvent(ticketId, event, rule);
 
         outboxService.publishEvent(
                 "TICKET",
@@ -82,7 +65,8 @@ public class RoutingService {
                 routedEvent
         );
 
-        log.info("Routing completed ticketId={} team={} priority={}", ticketId, team, priority);
+        log.info("Routing completed ticketId={} team={} priority={}",
+                ticketId, routedEvent.getAssignToTeam(), routedEvent.getPriority());
     }
 
     @Transactional
@@ -91,17 +75,25 @@ public class RoutingService {
         log.info("Running sync routing for ticketId={}", ticketId);
 
         RoutingRule rule = ruleEvaluationService.evaluate(event);
+        TicketRoutedEvent routedEvent = buildRoutedEvent(ticketId, event, rule);
 
-        String team = rule != null ? rule.getAssignToTeam() : "general-support";
+        log.info("Sync Routing completed ticketId={} team={} priority={}",
+                ticketId, routedEvent.getAssignToTeam(), routedEvent.getPriority());
+        return routedEvent;
+    }
+
+    private TicketRoutedEvent buildRoutedEvent(Long ticketId, TicketAnalyzedEvent event, RoutingRule rule) {
+        String team = rule != null ? rule.getAssignToTeam() : fallbackProperties.getTeam();
+
         TicketPriority priority = rule != null && rule.getPriorityOverride() != null
                 ? rule.getPriorityOverride()
-                : TicketPriority.MEDIUM;
+                : fallbackProperties.getPriority();
 
         Integer sla = rule != null && rule.getSlaHours() != null
                 ? rule.getSlaHours()
-                : 24;
+                : fallbackProperties.getSlaHours();
 
-        TicketRoutedEvent routedEvent = TicketRoutedEvent.builder()
+        return TicketRoutedEvent.builder()
                 .ticketId(ticketId)
                 .assignToTeam(team)
                 .priority(priority)
@@ -110,9 +102,6 @@ public class RoutingService {
                 .sentiment(event.getAnalysis().sentiment())
                 .urgency(event.getAnalysis().urgency())
                 .build();
-
-        log.info("Sync Routing completed ticketId={} team={} priority={}", ticketId, team, priority);
-        return routedEvent;
     }
     
     /**

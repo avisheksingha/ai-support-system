@@ -19,7 +19,25 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  secret-scan:
+    name: Secret Scan (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   backend-build-test:
     name: Build and Test (${{ matrix.module }})
     runs-on: ubuntu-latest
@@ -51,7 +69,7 @@ jobs:
         run: mvn -B -ntp -f aisupport-parent/pom.xml -N install
 
       - name: Install common library
-        run: mvn -B -ntp -f common-library/pom.xml clean install -DskipTests
+        run: mvn -B -ntp -f common-library/pom.xml clean install
 
       - name: Build and test module
         run: mvn -B -ntp -f ${{ matrix.module }}/pom.xml clean test
@@ -116,6 +134,7 @@ jobs:
           docker build -t ${DOCKER_USER}/ai-analysis-service:latest -f ai-analysis-service/Dockerfile .
           docker build -t ${DOCKER_USER}/routing-service:latest -f routing-service/Dockerfile .
           docker build -t ${DOCKER_USER}/rag-service:latest -f rag-service/Dockerfile .
+          docker build -t ${DOCKER_USER}/ai-orchestration-service:latest -f ai-orchestration-service/Dockerfile .
 
       - name: Push Docker images
         if: ${{ env.DOCKER_USERNAME != '' && env.DOCKER_PASSWORD != '' }}
@@ -129,3 +148,13 @@ jobs:
           docker push ${DOCKER_USER}/ai-analysis-service:latest
           docker push ${DOCKER_USER}/routing-service:latest
           docker push ${DOCKER_USER}/rag-service:latest
+          docker push ${DOCKER_USER}/ai-orchestration-service:latest
+
+      - name: Scan Docker images with Trivy
+        if: ${{ env.DOCKER_USERNAME != '' && env.DOCKER_PASSWORD != '' }}
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: "${{ env.DOCKER_USERNAME }}/api-gateway:latest"
+          format: "table"
+          exit-code: "0"
+          severity: "CRITICAL,HIGH"
