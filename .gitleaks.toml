@@ -9,3 +9,9 @@ paths = [
   '''^\.env\.example$''',
   '''^docs/reviews/.*\.md$''',
 ]
+
+[[allowlists]]
+description = "Allow dummy secrets and tokens in Java unit tests"
+paths = [
+  '''(^|/)src/test/java/.*Test(s)?\.java$''',
+]
