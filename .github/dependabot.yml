@@ -16,6 +16,9 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
+    ignore:
+      # docker.redpanda.com frequently returns HTTP 429 rate limits to Dependabot runners
+      - dependency-name: "redpandadata/console"
 
   # NPM (Frontend Dashboard)
   - package-ecosystem: "npm"
