@@ -133,7 +133,7 @@ The AI Support System is a leading-edge, microservices-based ticket management p
 | Framework         | **Spring Boot** 4.2.0                            |
 | Cloud             | **Spring Cloud** 2026.0.0                        |
 | AI                | **Spring AI** 2.1.0 + **Google GenAI**           |
-| Frontend          | **React 19.3** + **Vite 8.3** + **TypeScript 7** |
+| Frontend          | **React 19.3** + **Vite 8.4** + **TypeScript 7** |
 | CSS               | **Tailwind CSS** 4.3 + **PostCSS** 8.5           |
 | Messaging         | **Apache Kafka**                                 |
 | Database          | **PostgreSQL** + **pgvector**                    |
@@ -141,7 +141,7 @@ The AI Support System is a leading-edge, microservices-based ticket management p
 | Build             | **Maven** (Java) / **npm** (Frontend)            |
 | Containers        | **Docker Compose**                               |
 | CI/CD             | **GitHub Actions**                               |
-| API Documentation | **SpringDoc OpenAPI** 3.2.1                      |
+| API Documentation | **SpringDoc OpenAPI** 3.3.0                      |
 
 ### Architecture & Key Components
 
