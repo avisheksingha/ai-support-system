@@ -99,11 +99,11 @@ This repository is a Spring Boot 4.2.0 microservices platform for AI-powered tic
 - **Framework:** Spring Boot 4.2.0 + Spring Framework 7
 - **Microservices:** Spring Cloud 2026.0.0
 - **AI Integration:** Spring AI 2.1.0
-- **Frontend / Runtime:** Node.js 22 + React 19.3 + Vite 8.3 + TypeScript 7 + Tailwind CSS 4.3
+- **Frontend / Runtime:** Node.js 24 + React 19.3 + Vite 8.4 + TypeScript 7 + Tailwind CSS 4.3
 - **Database:** PostgreSQL + PGVector
 - **Messaging:** Apache Kafka
 - **Service Discovery:** Netflix Eureka
-- **API Documentation:** SpringDoc OpenAPI 3.2.1
+- **API Documentation:** SpringDoc OpenAPI 3.3.0
 - **Validation:** Jakarta Validation 3.1.1
 - **Security:** Spring Security + JWT
 - **Object Mapping:** MapStruct 1.6.3

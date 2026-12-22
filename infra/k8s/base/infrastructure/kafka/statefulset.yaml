@@ -1,6 +1,6 @@
 # Docker Compose -> Kubernetes mapping:
 # Maps to:
-#   services: kafka: image: confluentinc/cp-kafka:8.3.1 (KRaft mode)
+#   services: kafka: image: confluentinc/cp-kafka:8.4.1 (KRaft mode)
 #   environment: KAFKA_NODE_ID, KAFKA_PROCESS_ROLES, CLUSTER_ID, etc.
 
 apiVersion: apps/v1
@@ -20,7 +20,7 @@ spec:
     spec:
       containers:
         - name: kafka
-          image: confluentinc/cp-kafka:8.3.1
+          image: confluentinc/cp-kafka:8.4.1
           ports:
             - containerPort: 9092
               name: internal

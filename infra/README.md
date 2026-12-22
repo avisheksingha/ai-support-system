@@ -15,10 +15,10 @@ This directory contains the infrastructure-only Docker Compose setup for the AI 
 
 | Service          |  Port | Image / Version               | Purpose                              |
 | :--------------- | ----: | :---------------------------- | :----------------------------------- |
-| PostgreSQL       |  5433 | `ankane/pgvector:latest`      | Relational + vector database storage |
-| Kafka            | 29092 | `confluentinc/cp-kafka:8.3.1` | Event streaming (host access, KRaft) |
-| Kafka (internal) |  9092 | `confluentinc/cp-kafka:8.3.1` | Event streaming (Docker network)     |
-| Redpanda Console |  9090 | `redpandadata/console:latest` | Kafka monitoring UI                  |
+| PostgreSQL       |  5433 | `pgvector/pgvector:pg16`                       | Relational + vector database storage |
+| Kafka            | 29092 | `confluentinc/cp-kafka:8.4.1`                  | Event streaming (host access, KRaft) |
+| Kafka (internal) |  9092 | `confluentinc/cp-kafka:8.4.1`                  | Event streaming (Docker network)     |
+| Redpanda Console |  9090 | `docker.redpanda.com/redpandadata/console:v2.3.7` | Kafka monitoring UI               |
 
 ## Files
 

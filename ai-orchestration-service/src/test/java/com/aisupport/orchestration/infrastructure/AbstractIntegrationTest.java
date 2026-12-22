@@ -14,7 +14,7 @@ public abstract class AbstractIntegrationTest {
 
     static final PostgreSQLContainer postgres = new PostgreSQLContainer(
     		DockerImageName
-	    		.parse("ankane/pgvector:latest")
+	    		.parse("pgvector/pgvector:pg16")
 	    		.asCompatibleSubstituteFor("postgres")
     );
     
@@ -27,7 +27,7 @@ public abstract class AbstractIntegrationTest {
 
     static final ConfluentKafkaContainer kafka = new ConfluentKafkaContainer(
     		DockerImageName
-    			.parse("confluentinc/cp-kafka:8.3.1")
+    			.parse("confluentinc/cp-kafka:8.4.1")
     );
 
     static {

@@ -1,6 +1,6 @@
 # Docker Compose -> Kubernetes mapping:
 # Maps to:
-#   services: postgres: image: ankane/pgvector:latest
+#   services: postgres: image: pgvector/pgvector:pg16
 #   environment: POSTGRES_USER, POSTGRES_PASSWORD
 #   restart: always
 
@@ -23,7 +23,7 @@ spec:
       # Dedicated ServiceAccounts and RBAC will be introduced later.
       containers:
         - name: postgres
-          image: ankane/pgvector:latest
+          image: pgvector/pgvector:pg16
           ports:
             - containerPort: 5432
               name: postgres
