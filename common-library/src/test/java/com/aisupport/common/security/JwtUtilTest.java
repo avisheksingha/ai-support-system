@@ -118,13 +118,14 @@ class JwtUtilTest {
 
     @Test
     void shouldRejectCompressedEncryptedToken() {
+        SecretKey encryptionKey = Jwts.ENC.A256GCM.key().build();
         String jweToken = Jwts.builder()
                 .issuer(SecurityConstants.JWT_ISSUER)
                 .audience().add(SecurityConstants.JWT_AUDIENCE).and()
                 .subject("42")
                 .expiration(Date.from(Instant.now().plusSeconds(60)))
                 .compressWith(Jwts.ZIP.DEF)
-                .encryptWith(secretKey, Jwts.ENC.A256GCM)
+                .encryptWith(encryptionKey, Jwts.ENC.A256GCM)
                 .compact();
 
         assertThrows(UnsupportedJwtException.class, () -> jwtUtil.parseClaims(jweToken));
