@@ -13,9 +13,9 @@ This project serves as the parent Object Model (POM) for all microservices in th
 ## Key Technologies
 
 - **Java**: 21
-- **Spring Boot**: 4.2.0
-- **Spring Cloud**: 2026.0.0
-- **Spring AI**: 2.1.0
+- **Spring Boot**: 4.2.1
+- **Spring Cloud**: 2026.0.1
+- **Spring AI**: 2.1.1
 - **SpringDoc OpenAPI**: 3.3.0
 - **Jakarta Validation**: 3.1.1
 - **Sonar Maven Plugin**: 5.9.0.7382
