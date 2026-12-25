@@ -1,6 +1,6 @@
 # Copilot Instructions for AI Support System
 
-This repository is a Spring Boot 4.2.0 microservices platform for AI-powered ticket management, using Spring AI with Gemini/OpenAI providers, service discovery, and event-driven workflows via Kafka.
+This repository is a Spring Boot 4.2.1 microservices platform for AI-powered ticket management, using Spring AI with Gemini/OpenAI providers, service discovery, and event-driven workflows via Kafka.
 
 ## Build, Test, and Lint Commands
 
@@ -96,10 +96,10 @@ This repository is a Spring Boot 4.2.0 microservices platform for AI-powered tic
 ## Technology Stack
 
 - **Language:** Java 21
-- **Framework:** Spring Boot 4.2.0 + Spring Framework 7
-- **Microservices:** Spring Cloud 2026.0.0
-- **AI Integration:** Spring AI 2.1.0
-- **Frontend / Runtime:** Node.js 24 + React 19.3 + Vite 8.4 + TypeScript 7 + Tailwind CSS 4.3
+- **Framework:** Spring Boot 4.2.1 + Spring Framework 7
+- **Microservices:** Spring Cloud 2026.0.1
+- **AI Integration:** Spring AI 2.1.1
+- **Frontend / Runtime:** Node.js 24 + React 19.3 + Vite 8.4 + TypeScript 7.1 + Tailwind CSS 4.3
 - **Database:** PostgreSQL + PGVector
 - **Messaging:** Apache Kafka
 - **Service Discovery:** Netflix Eureka
