@@ -2,6 +2,7 @@ package com.aisupport.common.security;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Instant;
@@ -14,6 +15,7 @@ import org.junit.jupiter.api.Test;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.UnsupportedJwtException;
 import io.jsonwebtoken.io.Encoders;
 
 class JwtUtilTest {
@@ -86,5 +88,47 @@ class JwtUtilTest {
 
         assertTrue(jwtUtil.isTokenValid(withinSkew));
         assertFalse(jwtUtil.isTokenValid(beyondSkew));
+    }
+
+    @Test
+    void shouldRejectCompressedSignedTokens() {
+        String defToken = Jwts.builder()
+                .issuer(SecurityConstants.JWT_ISSUER)
+                .audience().add(SecurityConstants.JWT_AUDIENCE).and()
+                .subject("42")
+                .expiration(Date.from(Instant.now().plusSeconds(60)))
+                .compressWith(Jwts.ZIP.DEF)
+                .signWith(secretKey)
+                .compact();
+
+        String gzipToken = Jwts.builder()
+                .issuer(SecurityConstants.JWT_ISSUER)
+                .audience().add(SecurityConstants.JWT_AUDIENCE).and()
+                .subject("42")
+                .expiration(Date.from(Instant.now().plusSeconds(60)))
+                .compressWith(Jwts.ZIP.GZIP)
+                .signWith(secretKey)
+                .compact();
+
+        assertThrows(UnsupportedJwtException.class, () -> jwtUtil.parseClaims(defToken));
+        assertThrows(UnsupportedJwtException.class, () -> jwtUtil.parseClaims(gzipToken));
+        assertFalse(jwtUtil.isTokenValid(defToken));
+        assertFalse(jwtUtil.isTokenValid(gzipToken));
+    }
+
+    @Test
+    void shouldRejectCompressedEncryptedToken() {
+        SecretKey encryptionKey = Jwts.ENC.A256GCM.key().build();
+        String jweToken = Jwts.builder()
+                .issuer(SecurityConstants.JWT_ISSUER)
+                .audience().add(SecurityConstants.JWT_AUDIENCE).and()
+                .subject("42")
+                .expiration(Date.from(Instant.now().plusSeconds(60)))
+                .compressWith(Jwts.ZIP.DEF)
+                .encryptWith(encryptionKey, Jwts.ENC.A256GCM)
+                .compact();
+
+        assertThrows(UnsupportedJwtException.class, () -> jwtUtil.parseClaims(jweToken));
+        assertFalse(jwtUtil.isTokenValid(jweToken));
     }
 }

@@ -65,6 +65,8 @@ public class JwtUtil {
                 .requireIssuer(SecurityConstants.JWT_ISSUER)
                 .requireAudience(SecurityConstants.JWT_AUDIENCE)
                 .clockSkewSeconds(30)
+                // Reject compressed JWTs (DEF/GZIP) as defense-in-depth against CVE-2026-142242
+                .zip().clear().and()
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
