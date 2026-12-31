@@ -54,7 +54,7 @@
         <spring-ai.version>2.1.1</spring-ai.version>
 
         <!-- Libraries -->
-        <mapstruct.version>1.6.3</mapstruct.version>
+        <mapstruct.version>1.7.0</mapstruct.version>
         <lombok.version>1.18.46</lombok.version>
         <jjwt.version>0.13.0</jjwt.version>
 
